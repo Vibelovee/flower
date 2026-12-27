@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>для тебя: — 3D ASCII Роза</title>
+  <title>3D ASCII Роза</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -39,42 +40,6 @@
 
     #stage:active {
       cursor: grabbing;
-    }
-
-    /* Top dedication title */
-    #titleWrap {
-      position: fixed;
-      top: clamp(22px, 5.2vh, 54px);
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: center;
-      pointer-events: none;
-      z-index: 10;
-    }
-
-    #titleText {
-      margin: 0;
-      padding: 6px 16px;
-      font-family: 'Inter', system-ui, sans-serif;
-      font-size: clamp(20px, 4.6vw, 28px);
-      font-weight: 300;
-      letter-spacing: 0.04em;
-      color: rgba(247, 224, 232, 0.88);
-      text-shadow: 0 0 18px rgba(255, 76, 128, 0.35);
-      pointer-events: auto;
-      outline: none;
-      border-radius: 10px;
-      min-height: 1.4em;
-      min-width: 40px;
-      text-align: center;
-      user-select: text;
-      transition: background-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    #titleText:focus {
-      background-color: rgba(255, 255, 255, 0.06);
-      box-shadow: 0 0 0 1px rgba(255, 130, 170, 0.35);
     }
 
     /* macOS-style synchronized code window */
@@ -250,11 +215,6 @@
   <!-- Fullscreen interactive stage canvas -->
   <canvas id="stage"></canvas>
 
-  <!-- Editable dedication heading -->
-  <div id="titleWrap">
-    <h1 id="titleText" contenteditable="true" spellcheck="false" aria-label="Заголовок посвящения"></h1>
-  </div>
-
   <!-- Synchronized macOS code window -->
   <section id="codeWin" aria-label="Код анимации bloom.py">
     <div class="win-header">
@@ -282,48 +242,44 @@
       // 1. CONSTANTS & TIMING
       // =========================================================================
       const WORD = 'длятебя'; // Seamless woven ASCII texture
-      const DEFAULT_TITLE = 'для тебя:';
       const LOOP_DURATION = 15.0;
       const DISSOLVE_START = 10.6;
       const DISSOLVE_END = 14.6;
 
-      // Directional key light: normalize(-0.45, +0.70, +0.55) in Y-up coordinates
-      const L_RAW = [-0.45, 0.70, 0.55];
+      // Key light from upper-left-front (matches luminous highlights in references)
+      const L_RAW = [-0.52, 0.62, 0.58];
       const L_LEN = Math.hypot(L_RAW[0], L_RAW[1], L_RAW[2]);
       const LIGHT = [L_RAW[0] / L_LEN, L_RAW[1] / L_LEN, L_RAW[2] / L_LEN];
 
-      // 9 lush concentric spiral layers (~60 sculptural petals total)
-      // Inner 0-2: tight spiral bud; Middle 3-5: deep broad cup; Outer 6-8: grand recurved crown
+      // 6 sculptural spiral layers (33 broad, deeply cupped & recurved rose petals)
+      // Cylindrical imbricate geometry produces sweeping overlapping crescents
       const LAYERS = [
-        { k: 4, len: 0.28, w: 0.24, tilt0: 0.06, tilt1: 0.26, curl: 0.22, cup: 0.26, yOff:  0.10, delay: 0.28 },
-        { k: 5, len: 0.38, w: 0.32, tilt0: 0.09, tilt1: 0.38, curl: 0.32, cup: 0.25, yOff:  0.08, delay: 0.24 },
-        { k: 6, len: 0.48, w: 0.40, tilt0: 0.12, tilt1: 0.52, curl: 0.44, cup: 0.24, yOff:  0.05, delay: 0.20 },
-        { k: 6, len: 0.60, w: 0.48, tilt0: 0.16, tilt1: 0.68, curl: 0.56, cup: 0.22, yOff:  0.02, delay: 0.16 },
-        { k: 7, len: 0.72, w: 0.56, tilt0: 0.20, tilt1: 0.84, curl: 0.68, cup: 0.20, yOff: -0.01, delay: 0.12 },
-        { k: 7, len: 0.84, w: 0.64, tilt0: 0.24, tilt1: 0.99, curl: 0.80, cup: 0.18, yOff: -0.04, delay: 0.08 },
-        { k: 8, len: 0.96, w: 0.72, tilt0: 0.28, tilt1: 1.14, curl: 0.92, cup: 0.16, yOff: -0.07, delay: 0.05 },
-        { k: 8, len: 1.08, w: 0.80, tilt0: 0.32, tilt1: 1.28, curl: 1.04, cup: 0.14, yOff: -0.10, delay: 0.02 },
-        { k: 9, len: 1.20, w: 0.88, tilt0: 0.36, tilt1: 1.42, curl: 1.16, cup: 0.12, yOff: -0.13, delay: 0.00 }
+        { k: 4, r0: 0.06, r1: 0.25, h: 0.34, span: 1.32, tilt0: 0.06, tilt1: 0.24, curl: 0.26, imbricate: 0.032, yOff:  0.11, delay: 0.32, vSteps: 28 },
+        { k: 5, r0: 0.11, r1: 0.40, h: 0.42, span: 1.18, tilt0: 0.10, tilt1: 0.40, curl: 0.42, imbricate: 0.044, yOff:  0.07, delay: 0.24, vSteps: 32 },
+        { k: 5, r0: 0.17, r1: 0.56, h: 0.50, span: 1.12, tilt0: 0.14, tilt1: 0.58, curl: 0.58, imbricate: 0.056, yOff:  0.03, delay: 0.17, vSteps: 36 },
+        { k: 6, r0: 0.23, r1: 0.74, h: 0.58, span: 1.02, tilt0: 0.18, tilt1: 0.76, curl: 0.76, imbricate: 0.066, yOff: -0.02, delay: 0.11, vSteps: 40 },
+        { k: 6, r0: 0.29, r1: 0.92, h: 0.65, span: 0.96, tilt0: 0.22, tilt1: 0.94, curl: 0.92, imbricate: 0.076, yOff: -0.08, delay: 0.05, vSteps: 44 },
+        { k: 7, r0: 0.35, r1: 1.10, h: 0.71, span: 0.88, tilt0: 0.26, tilt1: 1.12, curl: 1.08, imbricate: 0.082, yOff: -0.14, delay: 0.00, vSteps: 48 }
       ];
 
-      // High-contrast velvet ruby-to-luminous-blush color ramp
+      // Deep velvet ruby-crimson to luminous blush-white palette (true to reference)
       const COLOR_RAMP = [
-        { t: 0.00, c: [20, 2, 7] },      // #140207 deepest crevice shadow
-        { t: 0.18, c: [60, 4, 18] },     // #3c0412 dark wine shadow
-        { t: 0.32, c: [110, 10, 34] },   // #6e0a22 deep velvet
-        { t: 0.45, c: [168, 19, 54] },   // #a81336 rich crimson
-        { t: 0.60, c: [214, 32, 75] },   // #d6204b juicy ruby-rose
-        { t: 0.72, c: [242, 70, 114] },  // #f24672 vibrant rose-pink
-        { t: 0.82, c: [255, 132, 170] }, // #ff84aa glowing soft pink
-        { t: 0.90, c: [255, 192, 214] }, // #ffc0d6 pearlescent pink
-        { t: 0.95, c: [255, 228, 238] }, // #ffe4ee bright lip highlight
-        { t: 1.00, c: [255, 246, 249] }  // #fff6f9 luminous petal rim
+        { t: 0.00, c: [22, 2, 6] },      // #160206 deepest crevice
+        { t: 0.18, c: [58, 4, 12] },     // #3a040c dark wine shadow
+        { t: 0.34, c: [112, 10, 24] },   // #700a18 rich velvet burgundy
+        { t: 0.50, c: [168, 16, 36] },   // #a81024 deep crimson rose
+        { t: 0.64, c: [212, 28, 52] },   // #d41c34 vivid ruby red
+        { t: 0.76, c: [238, 66, 92] },   // #ee425c warm rose highlight
+        { t: 0.85, c: [252, 134, 156] }, // #fc869c soft luminous pink
+        { t: 0.92, c: [255, 198, 212] }, // #ffc6d4 pearlescent lip
+        { t: 0.97, c: [255, 232, 238] }, // #ffe8ee bright white-pink crest
+        { t: 1.00, c: [255, 248, 250] }  // #fff8fa glowing specular rim
       ];
 
       const STAMEN_COLORS = [
-        { r: 255, g: 204, b: 84, str: 'rgb(255,204,84)' },
-        { r: 255, g: 226, b: 130, str: 'rgb(255,226,130)' },
-        { r: 238, g: 162, b: 56, str: 'rgb(238,162,56)' }
+        { r: 255, g: 214, b: 74, str: 'rgb(255,214,74)' },
+        { r: 255, g: 238, b: 138, str: 'rgb(255,238,138)' },
+        { r: 238, g: 168, b: 42, str: 'rgb(238,168,42)' }
       ];
 
       // Precomputed 256-step shade lookup tables for fast zero-GC rendering
@@ -371,7 +327,6 @@
       // =========================================================================
       const canvas = document.getElementById('stage');
       const ctx = canvas.getContext('2d', { alpha: false });
-      const titleEl = document.getElementById('titleText');
       const codeWin = document.getElementById('codeWin');
       const codeViewport = document.getElementById('codeViewport');
       const codeInner = document.getElementById('codeInner');
@@ -393,9 +348,6 @@
         dragX: 0,
         dragY: 0,
         lastTapTime: 0,
-        customTitle: DEFAULT_TITLE,
-        editingTitle: false,
-        titleDoneTyping: false,
         codeVisible: true,
         codeScrollY: 0,
         dissolveActive: false,
@@ -404,20 +356,26 @@
       };
 
       // =========================================================================
-      // 4. OFFSCREEN ASCII ROSE BUFFERS
+      // 4. OFFSCREEN ASCII ROSE & SELECTIVE GLOW BUFFERS
       // =========================================================================
-      const GRID_N = 96;
+      // Rectangular monospace grid (COLS x ROWS) preserves authentic horizontal ASCII scanlines
+      const COLS = 112;
+      const ROWS = 70;
+      const TOTAL_CELLS = COLS * ROWS;
+
       const roseCanvas = document.createElement('canvas');
       const rCtx = roseCanvas.getContext('2d', { alpha: true });
+      const glowCanvas = document.createElement('canvas');
+      const gCtx = glowCanvas.getContext('2d', { alpha: true });
 
-      const TOTAL_CELLS = GRID_N * GRID_N;
       const zbuf = new Float32Array(TOTAL_CELLS);
       const shadeBuf = new Int16Array(TOTAL_CELLS);      // -1 = empty, 0..255 = petal shade, 300..302 = stamen
       const finalShadeBuf = new Int16Array(TOTAL_CELLS); // Post-processed shade after contact shadows & rims
       const petalIdBuf = new Int16Array(TOTAL_CELLS);    // Unique petal ID for crisp overlap separation
 
       let roseSize = 360;
-      let cellPx = roseSize / GRID_N;
+      let cellW = roseSize / COLS;
+      let cellH = roseSize / ROWS;
       let roseX = 0;
       let roseY = 0;
 
@@ -432,37 +390,45 @@
         canvas.style.height = `${state.height}px`;
         ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
 
-        const codeReserve = state.codeVisible ? Math.min(248, state.height * 0.30) : 48;
-        const topReserve = Math.min(92, state.height * 0.12);
-        const availH = Math.max(220, state.height - codeReserve - topReserve);
+        const codeReserve = state.codeVisible ? Math.min(242, state.height * 0.30) : 44;
+        const topReserve = Math.min(34, state.height * 0.04);
+        const availH = Math.max(240, state.height - codeReserve - topReserve);
         const availW = state.width * 0.94;
 
-        roseSize = Math.floor(Math.min(availW, availH, 540));
-        cellPx = roseSize / GRID_N;
+        roseSize = Math.floor(Math.min(availW, availH, 560));
+        cellW = roseSize / COLS;
+        cellH = roseSize / ROWS;
         roseX = (state.width - roseSize) * 0.5;
         roseY = topReserve + (availH - roseSize) * 0.5;
 
-        roseCanvas.width = Math.max(1, Math.floor(roseSize * state.dpr));
-        roseCanvas.height = Math.max(1, Math.floor(roseSize * state.dpr));
+        const pxSize = Math.max(1, Math.floor(roseSize * state.dpr));
+        roseCanvas.width = pxSize;
+        roseCanvas.height = pxSize;
         rCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        glowCanvas.width = pxSize;
+        glowCanvas.height = pxSize;
+        gCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
       }
 
       // =========================================================================
-      // 5. AMBIENT FLOATING BOKEH PARTICLES
+      // 5. AMBIENT FLOATING BOKEH PETAL SPECKS
       // =========================================================================
       function initBokeh() {
         state.bokeh = [];
-        const count = 24;
+        const count = 12;
         for (let i = 0; i < count; i++) {
           state.bokeh.push({
             x: Math.random() * state.width,
             y: Math.random() * state.height,
-            r: 4 + Math.random() * 14,
-            vx: (Math.random() - 0.5) * 10,
-            vy: -4 - Math.random() * 12,
+            rx: 5 + Math.random() * 8,
+            ry: 3 + Math.random() * 5,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.5,
+            vx: (Math.random() - 0.5) * 8,
+            vy: -3 - Math.random() * 9,
             phase: Math.random() * Math.PI * 2,
-            alpha: 0.06 + Math.random() * 0.14,
-            hueShift: Math.random()
+            alpha: 0.10 + Math.random() * 0.16
           });
         }
       }
@@ -473,86 +439,94 @@
         const cx = roseX + roseSize * 0.5;
         const cy = roseY + roseSize * 0.5;
 
-        // Deep velvet burgundy-black vignette
+        // Deep burgundy-plum vignette matching the reference frames
         const bgGrad = ctx.createRadialGradient(
-          cx, cy, roseSize * 0.06,
-          cx, cy, Math.max(w, h) * 0.78
+          cx, cy, roseSize * 0.05,
+          cx, cy, Math.max(w, h) * 0.76
         );
-        bgGrad.addColorStop(0.0, '#2a0713');
-        bgGrad.addColorStop(0.38, '#17040b');
-        bgGrad.addColorStop(0.75, '#0c0206');
+        bgGrad.addColorStop(0.0, '#260611');
+        bgGrad.addColorStop(0.42, '#16040b');
+        bgGrad.addColorStop(0.78, '#0b0206');
         bgGrad.addColorStop(1.0, '#050103');
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, w, h);
 
-        // Soft drifting pink bokeh orbs
+        // Soft out-of-focus floating rosy petal specks
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < state.bokeh.length; i++) {
           const b = state.bokeh[i];
-          b.x += (b.vx + Math.sin(t * 0.6 + b.phase) * 5) * dt;
+          b.x += (b.vx + Math.sin(t * 0.5 + b.phase) * 4) * dt;
           b.y += b.vy * dt;
+          b.rot += b.vRot * dt;
 
-          if (b.y < -b.r * 3) {
-            b.y = h + b.r * 3;
+          if (b.y < -30) {
+            b.y = h + 30;
             b.x = Math.random() * w;
           }
-          if (b.x < -b.r * 3) b.x = w + b.r * 3;
-          if (b.x > w + b.r * 3) b.x = -b.r * 3;
+          if (b.x < -30) b.x = w + 30;
+          if (b.x > w + 30) b.x = -30;
 
-          const pulse = 0.65 + 0.35 * Math.sin(t * 1.4 + b.phase);
-          const rad = b.r * (0.9 + 0.15 * pulse);
-          const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, rad);
-          const rCol = b.hueShift > 0.4 ? '255, 118, 162' : '225, 58, 108';
-          g.addColorStop(0, `rgba(${rCol}, ${(b.alpha * pulse).toFixed(3)})`);
-          g.addColorStop(0.5, `rgba(${rCol}, ${(b.alpha * 0.35 * pulse).toFixed(3)})`);
-          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          const pulse = 0.7 + 0.3 * Math.sin(t * 1.2 + b.phase);
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
+          ctx.scale(1, b.ry / b.rx);
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, b.rx * 1.5);
+          g.addColorStop(0.0, `rgba(240, 108, 138, ${(b.alpha * pulse).toFixed(3)})`);
+          g.addColorStop(0.55, `rgba(198, 52, 86, ${(b.alpha * 0.45 * pulse).toFixed(3)})`);
+          g.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, rad, 0, Math.PI * 2);
+          ctx.arc(0, 0, b.rx * 1.5, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
         }
         ctx.restore();
       }
 
       // =========================================================================
-      // 6. SCULPTURAL 3D PETAL GEOMETRY & Z-BUFFERED ASCII RENDERER
+      // 6. CYLINDRICAL IMBRICATE-SPIRAL 3D ROSE GEOMETRY & ASCII RENDERER
       // =========================================================================
-      // Evaluate a 3D point on a sculpted petal with double curvature:
-      // 1) deep transverse cupping hugging the heart of the rose
-      // 2) pronounced outward recurved lip accelerating for u > 0.62
-      // 3) broad rounded upper lobe with gentle organic edge wave
+      // Evaluate a 3D point on a broad, concentrically curved rose petal:
+      // - Wraps cylindrically around the flower heart (sweeping crescent arcs)
+      // - Imbricate radial offset smoothly shingles neighboring petals in a spiral
+      // - Deeply cupped body with a pronounced rolled-outward upper crest
       function evalPetal(L, phi, seed, u, v, localBloom, breathe, out) {
-        const length = L.len * breathe;
+        const uShape = Math.pow(u, 0.62);
+        const widthProfile = Math.pow(Math.sin(Math.PI * uShape), 0.58) * (0.86 + 0.28 * u);
+
+        // Angular wrap around the rose center + subtle spiral shear
+        const halfAng = L.span * 0.5 * widthProfile * (0.82 + 0.18 * localBloom);
+        const spiralTwist = 0.22 * u * (1 - 0.35 * localBloom);
+        const theta = phi + v * halfAng + spiralTwist;
+
+        // Progressive radial expansion & rolled-over upper lip
         const tilt = L.tilt0 + (L.tilt1 - L.tilt0) * localBloom;
+        const lipZone = u > 0.64 ? (u - 0.64) / 0.36 : 0;
+        const lipRoll = lipZone * lipZone * L.curl * (0.28 + 0.72 * localBloom);
 
-        const lipZone = u > 0.62 ? (u - 0.62) / 0.38 : 0;
-        const recurve = L.curl * (0.20 + 0.80 * localBloom) * (u * u * 0.35 + lipZone * lipZone * 0.85);
-        const angle = tilt + recurve;
+        // Classic rose petal tip: slight extra central flare & gentle organic wave
+        const centerPoint = Math.exp(-v * v * 3.5) * 0.055 * lipZone * localBloom;
+        const edgeWave = Math.sin(v * Math.PI * 2.0 + seed) * 0.022 * u * u;
 
-        const rSpine = u * length * Math.sin(angle);
-        const ySpine = u * length * Math.cos(angle) + L.yOff;
+        // Base-to-tip radial trajectory + imbricate spiral shingling + deep bowl cupping
+        const rBase = L.r0 * breathe;
+        const rReach = (L.r1 - L.r0) * breathe;
+        const arcAngle = tilt + lipRoll * 0.72;
+        const cupBow = (1 - v * v) * 0.065 * u * (1 - 0.3 * localBloom) * breathe;
+        const imbricate = v * L.imbricate * (0.45 + 0.55 * u) * breathe;
 
-        const uPow = Math.pow(u, 0.62);
-        let halfW = L.w * breathe * Math.pow(Math.sin(Math.PI * uPow), 0.68) * (0.95 + 0.24 * u);
-        if (u > 0.72) {
-          const tipT = (u - 0.72) / 0.28;
-          halfW *= 1 - 0.05 * tipT * Math.exp(-v * v * 8) + 0.035 * tipT * Math.sin(v * Math.PI * 3 + seed);
-        }
+        const r = rBase + rReach * Math.pow(u, 0.88) * Math.sin(arcAngle) + lipRoll * 0.17 * breathe + cupBow + imbricate + centerPoint + edgeWave;
 
-        const cup = (1 - v * v) * L.cup * length * (1 - 0.22 * localBloom);
-        const ruffle = Math.sin(v * Math.PI * 2.5 + seed) * 0.032 * u * u * (0.35 + 0.65 * localBloom);
-        const edgeFlare = v * v * lipZone * 0.055 * length * localBloom;
+        // Vertical dome rises smoothly then curls gracefully downward along the rolled lip
+        const yRise = L.h * breathe * Math.pow(u, 0.82) * Math.cos(tilt * 0.82);
+        const yArch = (1 - v * v) * 0.08 * u * breathe;
+        const yRollDrop = lipRoll * lipRoll * 0.14 * breathe;
+        const y = L.yOff * breathe + yRise + yArch - yRollDrop + edgeWave * 0.4;
 
-        const rLocal = rSpine - cup + ruffle + edgeFlare;
-        const tLocal = v * halfW;
-
-        const cosP = Math.cos(phi);
-        const sinP = Math.sin(phi);
-
-        out[0] = rLocal * cosP - tLocal * sinP;
-        out[1] = ySpine + ruffle * 0.45 - edgeFlare * 0.35;
-        out[2] = rLocal * sinP + tLocal * cosP;
+        out[0] = r * Math.cos(theta);
+        out[1] = y;
+        out[2] = r * Math.sin(theta);
       }
 
       const p0 = new Float32Array(3);
@@ -565,29 +539,32 @@
         petalIdBuf.fill(0);
 
         const emerge = smoothstep(0.0, 0.85, t);
-        const bloom = easeOutCubic((t - 0.7) / 4.3);
-        const breathe = (0.36 + 0.64 * emerge) * (1 + Math.sin(t * 2.1) * 0.012 * bloom);
+        const bloom = easeOutCubic((t - 0.65) / 4.35);
+        const breathe = (0.38 + 0.62 * emerge) * (1 + Math.sin(t * 2.0) * 0.010 * bloom);
 
-        const yaw = t * 0.46 + state.userYaw;
-        const pitch = 0.94 + state.userPitch;
+        // Reference camera angle: looking down into the spiral heart (~55 deg) with gentle sway
+        const yaw = t * 0.44 + state.userYaw;
+        const pitch = 1.06 + Math.sin(t * 0.55) * 0.09 + state.userPitch;
 
         const cosY = Math.cos(yaw);
         const sinY = Math.sin(yaw);
         const cosP = Math.cos(pitch);
         const sinP = Math.sin(pitch);
 
-        const halfGrid = GRID_N * 0.5;
-        const projScale = GRID_N * 0.43;
-        const camDist = 3.85;
+        const halfCol = COLS * 0.5;
+        const halfRow = ROWS * 0.5;
+        const scaleX = COLS * 0.44;
+        const scaleY = ROWS * 0.44;
+        const camDist = 3.75;
 
-        // 1) Golden-amber stamen core (18 volumetric 3D stamens in the center)
-        const stamenCount = 18;
+        // 1) Compact golden-yellow stamen heart right in the center spiral pocket
+        const stamenCount = 12;
         for (let s = 0; s < stamenCount; s++) {
-          const sa = s * 2.3999632;
-          const sr = Math.sqrt((s + 0.5) / stamenCount) * 0.095 * breathe;
+          const sa = s * 2.3999632 + t * 0.2;
+          const sr = Math.sqrt((s + 0.4) / stamenCount) * 0.052 * breathe;
           const sx = Math.cos(sa) * sr;
           const sz = Math.sin(sa) * sr;
-          const sy = (0.17 + Math.cos(sr * 16) * 0.04) * breathe;
+          const sy = (0.19 + Math.cos(sr * 22) * 0.03) * breathe;
 
           const x1 = sx * cosY - sz * sinY;
           const z1 = sx * sinY + sz * cosY;
@@ -597,11 +574,11 @@
           const depth = camDist - z2;
           if (depth <= 0.5) continue;
           const inv = 2.85 / depth;
-          const gx = Math.floor(halfGrid + x1 * projScale * inv);
-          const gy = Math.floor(halfGrid - y2 * projScale * inv);
-          if (gx < 0 || gx >= GRID_N || gy < 0 || gy >= GRID_N) continue;
+          const gx = Math.floor(halfCol + x1 * scaleX * inv);
+          const gy = Math.floor(halfRow - y2 * scaleY * inv);
+          if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) continue;
 
-          const idx = gy * GRID_N + gx;
+          const idx = gy * COLS + gx;
           if (depth < zbuf[idx]) {
             zbuf[idx] = depth;
             shadeBuf[idx] = 300 + (s % 3);
@@ -609,32 +586,36 @@
           }
         }
 
-        // 2) 9 concentric overlapping petal layers — dense pinhole-free sampling
-        const uSteps = 28;
-        const vSteps = 24;
-        const du = 0.015;
+        // 2) 6 concentric sculptural layers with dense pinhole-free sampling
+        const uSteps = 36;
+        const du = 0.014;
         const dv = 0.018;
         let currentPetalId = 1;
 
         for (let li = 0; li < LAYERS.length; li++) {
           const L = LAYERS[li];
           const localBloom = smoothstep(L.delay, 1.0, bloom);
-          const layerAO = 0.58 + 0.42 * (li / (LAYERS.length - 1));
+          const layerFrac = li / (LAYERS.length - 1);
+          // Inner spiral is deeper/moodier; outer petals catch richer light
+          const layerAO = 0.62 + 0.38 * layerFrac;
+          const vSteps = L.vSteps;
 
           for (let i = 0; i < L.k; i++) {
             const pId = currentPetalId++;
-            const seed = li * 13.7 + i * 7.31;
-            const phi = (2 * Math.PI * i) / L.k + li * 2.3999632 + Math.sin(seed) * 0.07;
+            const seed = li * 17.3 + i * 9.17;
+            const phi = (2 * Math.PI * i) / L.k + li * 2.3999632 + Math.sin(seed) * 0.06;
 
             for (let iu = 1; iu <= uSteps; iu++) {
               const u = iu / uSteps;
-              const baseAO = 0.12 + 0.88 * smoothstep(0.05, 0.52, u);
-              const lipHighlight = u > 0.80 ? Math.pow((u - 0.80) / 0.20, 1.4) * 0.36 : 0;
+              // Deep dark-crimson velvet pocket toward base of every petal
+              const baseAO = 0.14 + 0.86 * smoothstep(0.06, 0.58, u);
+              // Bright rolled upper crest highlight
+              const crestZone = u > 0.74 ? Math.pow((u - 0.74) / 0.26, 1.35) : 0;
 
               for (let iv = 0; iv <= vSteps; iv++) {
                 const v = (iv / vSteps) * 2 - 1;
                 const absV = Math.abs(v);
-                const sideHighlight = absV > 0.78 ? Math.pow((absV - 0.78) / 0.22, 1.5) * 0.20 * u : 0;
+                const sideEdge = absV > 0.80 ? Math.pow((absV - 0.80) / 0.20, 1.4) * u : 0;
 
                 evalPetal(L, phi, seed, u, v, localBloom, breathe, p0);
 
@@ -649,11 +630,11 @@
                 if (depth <= 0.5) continue;
                 const inv = 2.85 / depth;
 
-                const gx = Math.floor(halfGrid + x1 * projScale * inv);
-                const gy = Math.floor(halfGrid - y2 * projScale * inv);
-                if (gx < 0 || gx >= GRID_N || gy < 0 || gy >= GRID_N) continue;
+                const gx = Math.floor(halfCol + x1 * scaleX * inv);
+                const gy = Math.floor(halfRow - y2 * scaleY * inv);
+                if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) continue;
 
-                const idx = gy * GRID_N + gx;
+                const idx = gy * COLS + gx;
                 if (depth < zbuf[idx]) {
                   zbuf[idx] = depth;
                   petalIdBuf[idx] = pId;
@@ -686,11 +667,21 @@
                   const fny = ny2 * flip;
                   const fnz = nz2 * flip;
 
+                  // Directional diffuse + soft Blinn specular + grazing rim
                   const diffuse = Math.max(0, fnx * LIGHT[0] + fny * LIGHT[1] + fnz * LIGHT[2]);
-                  const rim = Math.pow(1 - Math.abs(fnz), 2.0) * 0.38;
+                  const hx = LIGHT[0];
+                  const hy = LIGHT[1];
+                  const hz = LIGHT[2] + 1.0;
+                  const hLen = Math.hypot(hx, hy, hz) || 1;
+                  const ndh = Math.max(0, (fnx * hx + fny * hy + fnz * hz) / hLen);
+                  const spec = Math.pow(ndh, 6.0) * 0.28;
+                  const rim = Math.pow(1 - Math.abs(fnz), 1.9) * 0.34;
+
+                  // Directional light bias on the rolled upper lip (brightest on lit side, subtle on shadow side)
+                  const lipLight = 0.38 + 0.62 * smoothstep(-0.2, 0.85, diffuse + 0.25);
                   const rawShade =
-                    (0.10 + 0.72 * diffuse + rim) * baseAO * layerAO +
-                    (lipHighlight + sideHighlight) * (0.45 + 0.55 * layerAO);
+                    (0.08 + 0.64 * diffuse + spec + rim) * baseAO * layerAO +
+                    (crestZone * 0.38 + sideEdge * 0.16) * lipLight * (0.55 + 0.45 * layerAO);
 
                   shadeBuf[idx] = (clamp01(rawShade) * 255) | 0;
                 }
@@ -699,11 +690,33 @@
           }
         }
 
-        // 3) Screen-space contact shadow & rim crease pass for crisp petal separation
-        const eps = 0.012;
-        for (let gy = 0; gy < GRID_N; gy++) {
-          const rowOff = gy * GRID_N;
-          for (let gx = 0; gx < GRID_N; gx++) {
+        // 3) Single-cell pinhole heal pass (fills any 1-cell subgrid cracks inside the same petal)
+        for (let gy = 1; gy < ROWS - 1; gy++) {
+          const rowOff = gy * COLS;
+          for (let gx = 1; gx < COLS - 1; gx++) {
+            const idx = rowOff + gx;
+            if (shadeBuf[idx] >= 0) continue;
+            const lId = petalIdBuf[idx - 1];
+            if (lId > 0 && lId === petalIdBuf[idx + 1]) {
+              petalIdBuf[idx] = lId;
+              zbuf[idx] = (zbuf[idx - 1] + zbuf[idx + 1]) * 0.5;
+              shadeBuf[idx] = ((shadeBuf[idx - 1] + shadeBuf[idx + 1]) * 0.5) | 0;
+            } else {
+              const tId = petalIdBuf[idx - COLS];
+              if (tId > 0 && tId === petalIdBuf[idx + COLS]) {
+                petalIdBuf[idx] = tId;
+                zbuf[idx] = (zbuf[idx - COLS] + zbuf[idx + COLS]) * 0.5;
+                shadeBuf[idx] = ((shadeBuf[idx - COLS] + shadeBuf[idx + COLS]) * 0.5) | 0;
+              }
+            }
+          }
+        }
+
+        // 4) Screen-space 2-ring contact shadow & luminous petal edge pass
+        const eps = 0.015;
+        for (let gy = 0; gy < ROWS; gy++) {
+          const rowOff = gy * COLS;
+          for (let gx = 0; gx < COLS; gx++) {
             const idx = rowOff + gx;
             const s = shadeBuf[idx];
             if (s < 0 || s >= 300) {
@@ -713,75 +726,105 @@
 
             const myId = petalIdBuf[idx];
             const myZ = zbuf[idx];
-            let shadowed = false;
+            let nearShadow = false;
+            let farShadow = false;
             let isFrontEdge = false;
 
+            // Immediate 4-neighbors
             if (gx > 0) {
               const nIdx = idx - 1;
               const nId = petalIdBuf[nIdx];
               if (nId !== myId) {
-                if (nId > 0 && zbuf[nIdx] < myZ - eps) shadowed = true;
+                if (nId > 0 && zbuf[nIdx] < myZ - eps) nearShadow = true;
                 else if (nId === 0 || myZ < zbuf[nIdx] - eps) isFrontEdge = true;
               }
             }
-            if (gx < GRID_N - 1) {
+            if (gx < COLS - 1) {
               const nIdx = idx + 1;
               const nId = petalIdBuf[nIdx];
               if (nId !== myId) {
-                if (nId > 0 && zbuf[nIdx] < myZ - eps) shadowed = true;
+                if (nId > 0 && zbuf[nIdx] < myZ - eps) nearShadow = true;
                 else if (nId === 0 || myZ < zbuf[nIdx] - eps) isFrontEdge = true;
               }
             }
             if (gy > 0) {
-              const nIdx = idx - GRID_N;
+              const nIdx = idx - COLS;
               const nId = petalIdBuf[nIdx];
               if (nId !== myId) {
-                if (nId > 0 && zbuf[nIdx] < myZ - eps) shadowed = true;
+                if (nId > 0 && zbuf[nIdx] < myZ - eps) nearShadow = true;
                 else if (nId === 0 || myZ < zbuf[nIdx] - eps) isFrontEdge = true;
               }
             }
-            if (gy < GRID_N - 1) {
-              const nIdx = idx + GRID_N;
+            if (gy < ROWS - 1) {
+              const nIdx = idx + COLS;
               const nId = petalIdBuf[nIdx];
               if (nId !== myId) {
-                if (nId > 0 && zbuf[nIdx] < myZ - eps) shadowed = true;
+                if (nId > 0 && zbuf[nIdx] < myZ - eps) nearShadow = true;
                 else if (nId === 0 || myZ < zbuf[nIdx] - eps) isFrontEdge = true;
               }
             }
 
+            // Secondary soft contact shadow (2 cells out) for deep sculptural petal separation
+            if (!nearShadow) {
+              if (gx > 1 && petalIdBuf[idx - 2] > 0 && petalIdBuf[idx - 2] !== myId && zbuf[idx - 2] < myZ - eps) farShadow = true;
+              else if (gx < COLS - 2 && petalIdBuf[idx + 2] > 0 && petalIdBuf[idx + 2] !== myId && zbuf[idx + 2] < myZ - eps) farShadow = true;
+              else if (gy > 1 && petalIdBuf[idx - COLS * 2] > 0 && petalIdBuf[idx - COLS * 2] !== myId && zbuf[idx - COLS * 2] < myZ - eps) farShadow = true;
+              else if (gy < ROWS - 2 && petalIdBuf[idx + COLS * 2] > 0 && petalIdBuf[idx + COLS * 2] !== myId && zbuf[idx + COLS * 2] < myZ - eps) farShadow = true;
+            }
+
             let outS = s;
-            if (shadowed) {
-              outS = (outS * 0.44) | 0;
+            if (nearShadow) {
+              outS = (outS * 0.34) | 0;
+            } else if (farShadow) {
+              outS = (outS * 0.64) | 0;
             } else if (isFrontEdge) {
-              outS = Math.min(255, outS + 36);
+              outS = Math.min(255, outS + 32);
             }
             finalShadeBuf[idx] = outS;
           }
         }
 
-        // 4) Rasterize crisp ASCII grid onto offscreen roseCanvas
+        // 5) Rasterize crisp horizontal-scanline ASCII grid + selective highlight glow map
         rCtx.clearRect(0, 0, roseSize, roseSize);
-        const fontPx = cellPx * 1.12;
-        rCtx.font = `700 ${fontPx.toFixed(2)}px "JetBrains Mono", monospace`;
+        gCtx.clearRect(0, 0, roseSize, roseSize);
+
+        const fontPx = cellH * 0.90;
+        const fontStr = `700 ${fontPx.toFixed(2)}px "JetBrains Mono", monospace`;
+        rCtx.font = fontStr;
         rCtx.textAlign = 'center';
         rCtx.textBaseline = 'middle';
 
+        gCtx.font = fontStr;
+        gCtx.textAlign = 'center';
+        gCtx.textBaseline = 'middle';
+
         const alpha = smoothstep(0.0, 0.55, t);
         rCtx.globalAlpha = alpha;
+        gCtx.globalAlpha = alpha;
 
         const wordLen = WORD.length;
-        for (let gy = 0; gy < GRID_N; gy++) {
-          const rowOff = gy * GRID_N;
-          const py = (gy + 0.5) * cellPx;
-          for (let gx = 0; gx < GRID_N; gx++) {
+        for (let gy = 0; gy < ROWS; gy++) {
+          const rowOff = gy * COLS;
+          const py = (gy + 0.5) * cellH;
+          for (let gx = 0; gx < COLS; gx++) {
             const s = finalShadeBuf[rowOff + gx];
             if (s < 0) continue;
             const ch = WORD[(gx + gy * 3) % wordLen];
-            rCtx.fillStyle = s >= 300 ? STAMEN_COLORS[s - 300].str : SHADE_LUT_STR[s];
-            rCtx.fillText(ch, (gx + 0.5) * cellPx, py);
+            const px = (gx + 0.5) * cellW;
+            const col = s >= 300 ? STAMEN_COLORS[s - 300].str : SHADE_LUT_STR[s];
+
+            rCtx.fillStyle = col;
+            rCtx.fillText(ch, px, py);
+
+            // Selective highlight bloom: only bright pink/white lips & golden stamens radiate strongly
+            if (s >= 165) {
+              gCtx.fillStyle = col;
+              gCtx.fillText(ch, px, py);
+            }
           }
         }
         rCtx.globalAlpha = 1;
+        gCtx.globalAlpha = 1;
       }
 
       // =========================================================================
@@ -794,22 +837,21 @@
         const maxDist = roseSize * 0.52 || 1;
         const wordLen = WORD.length;
 
-        // Count active cells to keep particle count smooth (~2200 max)
         let activeCount = 0;
         for (let i = 0; i < TOTAL_CELLS; i++) {
           if (finalShadeBuf[i] >= 0) activeCount++;
         }
-        const keepProb = activeCount > 2200 ? 2200 / activeCount : 1.0;
+        const keepProb = activeCount > 2400 ? 2400 / activeCount : 1.0;
 
-        for (let gy = 0; gy < GRID_N; gy++) {
-          const rowOff = gy * GRID_N;
-          const sy = roseY + (gy + 0.5) * cellPx;
-          for (let gx = 0; gx < GRID_N; gx++) {
+        for (let gy = 0; gy < ROWS; gy++) {
+          const rowOff = gy * COLS;
+          const sy = roseY + (gy + 0.5) * cellH;
+          for (let gx = 0; gx < COLS; gx++) {
             const s = finalShadeBuf[rowOff + gx];
             if (s < 0) continue;
             if (keepProb < 1.0 && Math.random() > keepProb) continue;
 
-            const sx = roseX + (gx + 0.5) * cellPx;
+            const sx = roseX + (gx + 0.5) * cellW;
             const dx = sx - cx;
             const dy = sy - cy;
             const distNorm = clamp01(Math.hypot(dx, dy) / maxDist);
@@ -843,7 +885,7 @@
 
       function updateAndDrawDissolve(t, dt) {
         const elapsed = t - DISSOLVE_START;
-        const fontPx = Math.max(6, cellPx * 1.15);
+        const fontPx = Math.max(6, cellH * 0.90);
 
         ctx.save();
         ctx.font = `700 ${fontPx.toFixed(1)}px "JetBrains Mono", monospace`;
@@ -867,7 +909,7 @@
 
           if (elapsed > p.delay + 0.35 && p.spark) {
             // Transition glyph into glowing crimson/pink stardust mote
-            const rad = Math.max(1.1, cellPx * 0.36 * (0.5 + 0.5 * a));
+            const rad = Math.max(1.1, cellW * 0.42 * (0.5 + 0.5 * a));
             ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},${(a * 0.92).toFixed(3)})`;
             ctx.beginPath();
             ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
@@ -884,7 +926,7 @@
           const cx = roseX + roseSize * 0.5;
           const cy = roseY + roseSize * 0.5;
           const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, roseSize * 0.55);
-          g.addColorStop(0, `rgba(255, 72, 128, ${auraAlpha.toFixed(3)})`);
+          g.addColorStop(0, `rgba(245, 58, 96, ${auraAlpha.toFixed(3)})`);
           g.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.globalCompositeOperation = 'lighter';
           ctx.fillStyle = g;
@@ -1000,55 +1042,13 @@
       }
 
       // =========================================================================
-      // 9. DEDICATION TITLE TYPING & INLINE EDITING
-      // =========================================================================
-      function syncTitle(t) {
-        if (state.editingTitle || state.titleDoneTyping) return;
-        const full = state.customTitle;
-        const chars = Math.min(full.length, Math.floor(t * 9.5) + 1);
-        const nextStr = full.slice(0, chars);
-        if (titleEl.textContent !== nextStr) {
-          titleEl.textContent = nextStr;
-        }
-        if (chars >= full.length) {
-          state.titleDoneTyping = true;
-        }
-      }
-
-      titleEl.addEventListener('focus', () => {
-        state.editingTitle = true;
-        state.titleDoneTyping = true;
-        if (!titleEl.textContent.trim()) {
-          titleEl.textContent = state.customTitle;
-        }
-      });
-
-      titleEl.addEventListener('blur', () => {
-        state.editingTitle = false;
-        const val = titleEl.textContent.trim();
-        state.customTitle = val || DEFAULT_TITLE;
-        titleEl.textContent = state.customTitle;
-      });
-
-      titleEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          titleEl.blur();
-        }
-      });
-
-      // =========================================================================
-      // 10. INTERACTIVE CONTROLS (DRAG ROTATION, DOUBLE-TAP RESTART, CODE TOGGLE)
+      // 9. INTERACTIVE CONTROLS (DRAG ROTATION, DOUBLE-TAP RESTART, CODE TOGGLE)
       // =========================================================================
       function restartCycle() {
         state.startTime = performance.now();
         state.prevT = 0;
         state.dissolveActive = false;
         state.dissolveParticles = [];
-        state.titleDoneTyping = false;
-        if (!state.editingTitle) {
-          titleEl.textContent = '';
-        }
       }
 
       canvas.addEventListener('pointerdown', (e) => {
@@ -1143,19 +1143,23 @@
           if (t < DISSOLVE_START) {
             renderRose(t);
 
-            // Delicate optical glow preserving dark velvet crevices between petals
+            // Selective optical bloom: soft rosy ambient halo + glowing white-pink curled rims
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.filter = 'blur(12px)';
-            ctx.globalAlpha = 0.28;
+            ctx.filter = 'blur(16px)';
+            ctx.globalAlpha = 0.24;
             ctx.drawImage(roseCanvas, roseX, roseY, roseSize, roseSize);
 
-            ctx.filter = 'blur(4px)';
-            ctx.globalAlpha = 0.38;
-            ctx.drawImage(roseCanvas, roseX, roseY, roseSize, roseSize);
+            ctx.filter = 'blur(8px)';
+            ctx.globalAlpha = 0.52;
+            ctx.drawImage(glowCanvas, roseX, roseY, roseSize, roseSize);
+
+            ctx.filter = 'blur(3px)';
+            ctx.globalAlpha = 0.48;
+            ctx.drawImage(glowCanvas, roseX, roseY, roseSize, roseSize);
             ctx.restore();
 
-            // Crisp sharp ASCII rose on top
+            // Crisp sharp horizontal-scanline ASCII rose on top
             ctx.drawImage(roseCanvas, roseX, roseY, roseSize, roseSize);
           } else if (t < DISSOLVE_END) {
             if (!state.dissolveActive) {
@@ -1166,8 +1170,7 @@
             updateAndDrawDissolve(t, dt);
           }
 
-          // 3) Sync dedication heading & code window
-          syncTitle(t);
+          // 3) Sync code window
           syncCodeWindow(t, dt);
         } catch (err) {
           console.error('Animation loop error:', err);
@@ -1177,10 +1180,29 @@
       }
 
       // =========================================================================
-      // 12. BOOTSTRAP ON WINDOW LOAD
+      // 11. BOOTSTRAP ON WINDOW LOAD
       // =========================================================================
-      window.addEventListener('load', () => {
+      function initTelegramMiniApp() {
         try {
+          const tg = window.Telegram && window.Telegram.WebApp;
+          if (!tg) return;
+          tg.ready();
+          tg.expand();
+          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#090205');
+          if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#090205');
+          if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
+          if (typeof tg.onEvent === 'function') tg.onEvent('viewportChanged', updateLayout);
+        } catch (_) {
+          // Ignore when opened outside Telegram
+        }
+      }
+
+      let started = false;
+      function bootstrap() {
+        if (started) return;
+        started = true;
+        try {
+          initTelegramMiniApp();
           buildCodeWindow();
           updateLayout();
           initBokeh();
@@ -1190,7 +1212,15 @@
         } catch (err) {
           console.error('Initialization error:', err);
         }
-      });
+      }
+
+      window.onload = function () {
+        bootstrap();
+      };
+
+      if (document.readyState === 'complete') {
+        bootstrap();
+      }
     })();
   </script>
 </body>
